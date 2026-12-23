@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ASHEN FLIGHT</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="game-shell">
+  <canvas id="game" width="1280" height="720" aria-label="Ashen Flight game"></canvas>
+  <div id="hud">
+    <div class="brand"><span>ASHEN</span> FLIGHT</div>
+    <div id="hearts" aria-label="health"></div>
+    <div id="bossHud"><small id="bossName">THE HOLLOW WARDEN</small><div id="bossBar"><i id="bossFill"></i></div></div>
+  </div>
+  <button id="mute" aria-label="Toggle sound">♪</button>
+  <div id="start" class="overlay">
+    <div class="sigil">♜</div>
+    <p class="eyebrow">A FLIGHT THROUGH THE DYING DEPTHS</p>
+    <h1>ASHEN<br><em>FLIGHT</em></h1>
+    <p class="quote">“Even the smallest flame<br>can disturb the dark.”</p>
+    <button id="play" class="button">BEGIN DESCENT</button>
+    <p class="controls">Click · Space · Tap <b>to ascend</b></p>
+  </div>
+  <div id="result" class="overlay hidden">
+    <p class="eyebrow" id="resultKicker">THE FLAME DIMMED</p>
+    <h2 id="resultTitle">YOU HAVE FALLEN</h2>
+    <p id="resultText">The abyss remembers every feather.</p>
+    <button id="retry" class="button">RISE AGAIN</button>
+  </div>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
