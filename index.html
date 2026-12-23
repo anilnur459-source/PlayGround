@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Vice District</title>
+  <style>
+    :html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111f;font-family:Arial,Helvetica,sans-serif;touch-action:none}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111f;font-family:Impact,"Arial Narrow",sans-serif;touch-action:none}
+    canvas{display:block;width:100vw;height:100vh}
+    #hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 2px #000}
+    #brand{position:absolute;left:24px;top:20px;font-size:28px;font-style:italic;letter-spacing:3px;color:#ffcb55}
+    #brand b{color:#ff4d8d;font-size:38px}
+    #stats{position:absolute;right:20px;top:18px;text-align:right;font-family:Arial;font-weight:bold}
+    #cash{color:#67e8a1;font-size:24px}#wanted{color:#ffcf57;font-size:18px}#speed{position:absolute;right:24px;bottom:72px;font-size:30px;color:#fff}
+    #mission{position:absolute;left:24px;bottom:24px;width:min(380px,calc(100vw - 48px));padding:14px 18px;background:rgba(8,12,26,.82);border-left:5px solid #ff4d8d;border-radius:4px;font-family:Arial}
+    #mission h3{margin:0 0 5px;font-size:16px;color:#ffcf57}#mission p{margin:0;font-size:14px}
+    #cross{position:absolute;left:50%;top:50%;width:8px;height:8px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%);display:none}
+    #controls{position:fixed;inset:0;pointer-events:none}
+    .touch{display:none;position:absolute;pointer-events:auto;width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(20,22,40,.45);color:#fff;text-align:center;line-height:76px;font-family:Arial;font-weight:bold;font-size:18px}
+    #stick{left:18px;bottom:18px}#brake{right:112px;bottom:20px}#gas{right:20px;bottom:20px}
+    #brake,#gas{width:68px;height:68px;line-height:68px}
+    #start{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(7,17,31,.55),rgba(89,18,74,.6));cursor:pointer}
+    .card{text-align:center;color:#fff;text-shadow:0 3px 8px #000}.card h1{font-size:clamp(58px,12vw,120px);line-height:.75;margin:10px;color:#ffcf57;font-style:italic}.card h1 span{display:block;color:#ff4d8d;font-size:.48em}.card button{pointer-events:auto;border:0;border-radius:4px;background:#ff4d8d;color:white;font-family:Impact;font-size:24px;padding:15px 34px;letter-spacing:2px;box-shadow:0 8px 25px #0006}.card p{font-family:Arial;color:#ddd}
+    @media(pointer:coarse){.touch{display:block}}
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div id="brand"><b>VICE</b> DISTRICT</div>
+  <div id="stats"><div id="cash">$ 000250</div><div id="wanted">★ ☆ ☆ ☆ ☆</div></div>
+  <div id="speed">0 MPH</div>
+  <div id="mission"><h3>MISSION 01 — SUNSET RUN</h3><p>Find a car, then reach the pink marker.</p></div>
+  <div id="cross"></div>
+</div>
+<div id="controls"><div id="stick" class="touch">N</div><div id="brake" class="touch">BRAKE</div><div id="gas" class="touch">GO</div></div>
+<div id="start"><div class="card"><h1><span>VICE</span>DISTRICT</h1><p>A tiny open-world cruise</p><button id="play">START ENGINE</button></div></div>
+<script src="game.js"></script>
+</body>
+</html>
