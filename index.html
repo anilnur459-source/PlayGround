@@ -15,6 +15,7 @@
     #cash{color:#67e8a1;font-size:24px}#wanted{color:#ffcf57;font-size:18px}#speed{position:absolute;right:24px;bottom:72px;font-size:30px;color:#fff}
     #mission{position:absolute;left:24px;bottom:24px;width:min(380px,calc(100vw - 48px));padding:14px 18px;background:rgba(8,12,26,.82);border-left:5px solid #ff4d8d;border-radius:4px;font-family:Arial}
     #mission h3{margin:0 0 5px;font-size:16px;color:#ffcf57}#mission p{margin:0;font-size:14px}
+    #intro{position:absolute;left:50%;top:22px;transform:translateX(-50%);padding:8px 14px;background:#07111fd9;border-radius:20px;font-family:Arial;font-size:12px;color:#ddd;white-space:nowrap}
     #cross{position:absolute;left:50%;top:50%;width:8px;height:8px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%);display:none}
     #controls{position:fixed;inset:0;pointer-events:none}
     .touch{display:none;position:absolute;pointer-events:auto;width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(20,22,40,.45);color:#fff;text-align:center;line-height:76px;font-family:Arial;font-weight:bold;font-size:18px}
@@ -29,6 +30,7 @@
 <canvas id="game"></canvas>
 <div id="hud">
   <div id="brand"><b>VICE</b> DISTRICT</div>
+  <div id="intro">WASD / ARROWS · SPACE TO EXIT</div>
   <div id="stats"><div id="cash">$ 000250</div><div id="wanted">★ ☆ ☆ ☆ ☆</div></div>
   <div id="speed">0 MPH</div>
   <div id="mission"><h3>MISSION 01 — SUNSET RUN</h3><p>Find a car, then reach the pink marker.</p></div>
