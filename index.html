@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LEONIDA // Vice Run</title>
+  <style>
+    :root { --pink:#ff2f92; --cyan:#42daf5; --gold:#ffc45c; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#050711; font-family:Arial,Helvetica,sans-serif; }
+    canvas { position:fixed; inset:0; width:100%; height:100%; }
+    #hud { position:fixed; inset:0; pointer-events:none; color:white; text-shadow:0 2px 5px #000; }
+    .topbar { position:absolute; top:18px; left:22px; display:flex; align-items:center; gap:12px; }
+    .brand { font-weight:900; font-style:italic; letter-spacing:-2px; font-size:23px; text-shadow:3px 3px 0 #13286d, -1px -1px 0 #f43b9b; }
+    .brand span { color:#ffc6e5; }
+    .cash { font-size:15px; color:#79e7c1; font-weight:800; }
+    .wanted { position:absolute; top:20px; right:22px; font-size:22px; letter-spacing:3px; }
+    .wanted i { color:#ff3b68; font-style:normal; }
+    #mission { position:absolute; left:22px; bottom:22px; max-width:330px; background:linear-gradient(90deg,rgba(7,10,26,.82),rgba(7,10,26,.2)); border-left:3px solid var(--pink); padding:12px 16px 12px 12px; }
+    #mission small { color:#78dfff; letter-spacing:2px; font-weight:bold; }
+    #mission b { display:block; margin-top:4px; font-size:16px; }
+    #minimap { position:absolute; right:22px; bottom:20px; width:150px; height:150px; border-radius:50%; border:3px solid rgba(255,255,255,.78); background:radial-gradient(circle at 50% 50%,rgba(39,91,105,.92) 0 8%,rgba(17,45,67,.88) 9% 100%); overflow:hidden; box-shadow:0 5px 22px #000b, inset 0 0 25px #50d6ff55; }
+    #minimap:before { content:""; position:absolute; width:170px; height:13px; left:-10px; top:54px; background:#89b6a9; transform:rotate(-20deg); box-shadow:0 34px 0 #89b6a9; }
+    #playerdot { position:absolute; left:69px; top:68px; width:12px; height:12px; background:white; clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%); filter:drop-shadow(0 0 4px #fff); }
+    #health { position:absolute; right:39px; bottom:178px; width:116px; height:7px; background:#111a; border:1px solid #fff7; }
+    #health i { display:block; width:82%; height:100%; background:linear-gradient(90deg,#ff4168,#ffc45c); }
+    #joystick { position:absolute; left:32px; bottom:112px; width:112px; height:112px; border:2px solid #ffffff55; border-radius:50%; background:#ffffff12; opacity:.5; display:none; }
+    #joystick i { position:absolute; left:35px; top:35px; width:38px; height:38px; border:2px solid #fff9; border-radius:50%; }
+    .action { position:absolute; pointer-events:auto; width:58px; height:58px; border:2px solid #ffffff88; border-radius:50%; background:#1114; color:white; display:none; place-items:center; font-size:12px; font-weight:900; }
+    #runbtn { right:188px; bottom:31px; } #enterbtn { right:188px; bottom:102px; }
+    #toast { position:absolute; left:50%; top:15%; transform:translateX(-50%) translateY(-15px); opacity:0; background:#07132ccc; border:1px solid #72d5e888; padding:10px 18px; font-weight:800; letter-spacing:1px; transition:.25s; }
+    #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+    #speed { position:absolute; right:188px; bottom:176px; font-size:27px; font-weight:900; display:none; }
+    #speed small { color:#9cecff; font-size10px; }
+    @media (pointer:coarse),(max-width:900px) { #joystick,.action,#speed { display:grid; } #speed { display:block; } }
+  </style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="topbar"><div class="brand">VICE <span>RUN</span></div><div class="cash">$ <b id="cash">019,840</b></div></div>
+  <div class="wanted"><i id="stars">★ ★ ★</i><span style="color:#fff8">★ ★</span></div>
+  <div id="mission"><small>AVAILABLE MISSION</small><b>Ocean Drive // Heat Check</b></div>
+  <div id="health"><i></i></div>
+  <div id="minimap"><div id="playerdot"></div></div>
+  <div id="joystick"><i></i></div>
+  <button id="runbtn" class="action">RUN</button>
+  <button id="enterbtn" class="action">ENTER</button>
+  <div id="speed"><span id="mph">0</span><small> MPH</small></div>
+  <div id="toast">MISSION STARTED</div>
+</div>
+<script>
+const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
+let W,H,dpr;
+function resize(){ dpr=Math.min(devicePixelRatio||1,2); W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(dpr,0,0,dpr,0,0); }
+addEventListener('resize',resize);resize();
+const keys={}, mouse={x:W*.5,y:H*.5};
+addEventListener('keydown',e=>keys[e.key.toLowerState?.()||e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+let px=W*.47, py=H*.68, angle=0, inCar=false, speed=0, camShake=0;
+const particles=Array.from({length:55},()=>({x:Math.random(),y:Math.random(),s:Math.random()*2+1,a:Math.random()}));
+const palms=[]; for(let i=0;i<30;i++) palms.push({x:((i*137)%1300)/1300,y:.42+(i%5)*.08,s:.65+(i%4)*.15,flip:i%2});
+function lerp(a,b,t){return a+(b-a)*t}
+function road(){
+  const horizon=H*.43;
+  let g=ctx.createLinearGradient(0,horizon,0,H);g.addColorStop(0,'#392255');g.addColorStop(.13,'#ed6e95');g.addColorStop(.42,'#433049');g.addColorStop(.58,'#151525');g.addColorStop(1,'#080912');ctx.fillStyle=g;ctx.fillRect(0,horizon,W,H-horizon);
+  ctx.fillStyle='#f47a73';ctx.fillRect(0,horizon-3,W,3);
+  ctx.fillStyle='#121725';ctx.beginPath();ctx.moveTo(W*.38,horizon);ctx.lineTo(W*.62,horizon);ctx.lineTo(W*.92,H);ctx.lineTo(W*.08,H);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#232a3c';ctx.beginPath();ctx.moveTo(W*.39,horizon);ctx.lineTo(W*.61,horizon);ctx.lineTo(W*.82,H);ctx.lineTo(W*.18,H);ctx.closePath();ctx.fill();
+  for(let i=0;i<14;i++){let z=((i*38-performance.now()*.025)%530+530)%530;let y=horizon+(z/530)*(H-horizon);let yy=y/H;ctx.strokeStyle=`rgba(255,255,255,${.15+yy*.25})`;ctx.lineWidth=1+yy*5;ctx.beginPath();ctx.moveTo(W*.5+(W*.01*(z/530)),y);ctx.lineTo(W*.5-(W*.01*(z/530)),y);ctx.stroke();}
+}
+function sky(){
+ let g=ctx.createLinearGradient(0,0,0,H*.48);g.addColorStop(0,'#171a53');g.addColorStop(.35,'#4a326d');g.addColorStop(.72,'#ec7894');g.addColorStop(1,'#ffc16d');ctx.fillStyle=g;ctx.fillRect(0,0,W,H*.48);
+ ctx.fillStyle='#ffb57a';ctx.beginPath();ctx.arc(W*.72,H*.26,56,0,7);ctx.fill();ctx.fillStyle='#fff0c4';ctx.beginPath();ctx.arc(W*.72,H*.26,35,0,7);ctx.fill();
+ ctx.globalAlpha=.38;ctx.fillStyle='#ff7cbb';for(let i=0;i<7;i++){ctx.beginPath();ctx.ellipse(W*(.1+i*.14),H*(.12+(i%3)*.08),85,11,0,0,7);ctx.fill()}ctx.globalAlpha=1;
+}
+function building(x,w,h,color,side){
+ let y=H*.43-h;ctx.fillStyle=color;ctx.fillRect(x,y,w,h);ctx.fillStyle='#ff86b1';ctx.fillRect(x,y,w,3);
+ ctx.fillStyle='#ffcf70';ctx.globalAlpha=.8;for(let yy=y+18;yy<H*.43-12;yy+=18)for(let xx=x+8;xx<x+w-8;xx+=16){ctx.fillRect(xx,yy,7,9)}ctx.globalAlpha=1;
+ if(side){ctx.fillStyle='#52e4ef';ctx.fillRect(x+w-6,y+10,4,h-20)}
+}
+function city(){
+ building(W*.01,170,H*.28,'#b86182',1);building(W*.16,130,H*.20,'#4e72a2',0);building(W*.68,150,H*.24,'#c45f8b',1);building(W*.82,190,H*.31,'#5d739d',0);
+ ctx.fillStyle='#101a27';ctx.fillRect(W*.88,H*.30,8,H*.13);ctx.fillRect(W*.91,H*.27,5,H*.16);
+ // helicopter
+ let hx=W*(.68+Math.sin(performance.now()/3000)*.03),hy=H*.19;
+ ctx.fillStyle='#18202a';ctx.beginPath();ctx.ellipse(hx,hy,24,8,0,0,7);ctx.fill();ctx.fillRect(hx-40,hy-2,28,4);ctx.strokeStyle='#cfe7e9';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(hx-35,hy);ctx.lineTo(hx+35,hy);ctx.moveTo(hx,hy-16);ctx.lineTo(hx,hy+16);ctx.stroke();
+ ctx.save();ctx.translate(hx,hy-10);ctx.rotate(performance.now()/80);ctx.fillStyle='#d9ebed';ctx.fillRect(-38,-1,76,2);ctx.restore();
+ ctx.globalAlpha=.18;ctx.fillStyle='#fff3a6';ctx.beginPath();ctx.moveTo(hx,hy+8);ctx.lineTo(hx-120,hy+210);ctx.lineTo(hx+50,hy+210);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+}
+function palm(x,y,s,flip=1){ctx.save();ctx.translate(x,y);ctx.scale(flip*s,s);ctx.fillStyle='#3b3d38';ctx.fillRect(-3,-42,6,42);ctx.strokeStyle='#64494a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(5,-22,0,-48);ctx.stroke();ctx.fillStyle='#1d8067';for(let i=0;i<8;i++){ctx.save();ctx.translate(0,-48);ctx.rotate(-1.2+i*.38);ctx.beginPath();ctx.ellipse(19,0,22,4,0,0,7);ctx.fill();ctx.restore()}ctx.restore()}
+function drawCharacter(x,y,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ // shadow
+ ctx.fillStyle='#05050a88';ctx.beginPath();ctx.ellipse(0,34,23,7,0,0,7);ctx.fill();
+ // legs
+ ctx.strokeStyle='#171827';ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(-7,7);ctx.lineTo(-11,31);ctx.moveTo(7,7);ctx.lineTo(13,31);ctx.stroke();ctx.fillStyle='#f5eee6';ctx.fillRect(-16,29,12,5);ctx.fillRect(9,29,13,5);
+ // torso / Miami shirt
+ ctx.fillStyle='#e9e4da';ctx.beginPath();ctx.moveTo(-16,-19);ctx.lineTo(15,-19);ctx.lineTo(19,10);ctx.lineTo(-18,10);ctx.closePath();ctx.fill();ctx.fillStyle='#d44b88';ctx.beginPath();ctx.moveTo(-13,-16);ctx.lineTo(-2,-16);ctx.lineTo(-7,8);ctx.closePath();ctx.fill();ctx.fillStyle='#42c9cf';ctx.beginPath();ctx.moveTo(12,-16);ctx.lineTo(3,-16);ctx.lineTo(7,8);ctx.closePath();ctx.fill();
+ // arms
+ ctx.strokeStyle='#8c5a43';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-15,-12);ctx.lineTo(-23,8);ctx.moveTo(15,-12);ctx.lineTo(23,7);ctx.stroke();
+ // neck and face
+ ctx.fillStyle='#9d674e';ctx.fillRect(-5,-29,10,10);ctx.fillStyle='#b47a5c';ctx.beginPath();ctx.ellipse(0,-38,12,15,0,0,7);ctx.fill();
+ // hair / identity-neutral custom silhouette
+ ctx.fillStyle='#251d24';ctx.beginPath();ctx.moveTo(-12,-47);ctx.quadraticCurveTo(-9,-58,5,-55);ctx.quadraticCurveTo(15,-51,12,-43);ctx.lineTo(8,-48);ctx.quadraticCurveTo(-3,-56,-12,-47);ctx.fill();
+ ctx.fillStyle='#21171a';ctx.fillRect(-12,-47,24,4);
+ // sunglasses and expression
+ ctx.fillStyle='#10121c';ctx.fillRect(-9,-40,7,4);ctx.fillRect(2,-40,7,4);ctx.strokeStyle='#2a1d1d';ctx.beginPath();ctx.moveTo(-2,-39);ctx.lineTo(2,-39);ctx.stroke();
+ ctx.restore();}
+function car(x,y,s=1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ ctx.fillStyle='#080910';ctx.beginPath();ctx.ellipse(0,25,100,17,0,0,7);ctx.fill();
+ ctx.fillStyle='#11131c';ctx.beginPath();ctx.moveTo(-88,5);ctx.lineTo(-58,-25);ctx.lineTo(20,-37);ctx.lineTo(76,-18);ctx.lineTo(96,11);ctx.lineTo(83,25);ctx.lineTo(-83,23);ctx.closePath();ctx.fill();
+ let g=ctx.createLinearGradient(-80,-30,80,20);g.addColorStop(0,'#4e1b58');g.addColorStop(.4,'#b42169');g.addColorStop(.65,'#ff3f91');g.addColorStop(1,'#411a62');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-78,3);ctx.lineTo(-52,-22);ctx.lineTo(18,-32);ctx.lineTo(68,-15);ctx.lineTo(88,9);ctx.lineTo(78,20);ctx.lineTo(-80,18);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#7b284f';ctx.beginPath();ctx.moveTo(-45,-20);ctx.lineTo(-18,-28);ctx.lineTo(12,-28);ctx.lineTo(30,-17);ctx.closePath();ctx.fill();ctx.fillStyle='#2a9aac';ctx.globalAlpha=.45;ctx.fill();ctx.globalAlpha=1;
+ ctx.fillStyle='#ff3ba3';ctx.fillRect(-81,-3,18,6);ctx.fillStyle='#69eeff';ctx.fillRect(68,-2,19,6);
+ ctx.fillStyle='#080910';ctx.beginPath();ctx.arc(-55,20,18,0,7);ctx.arc(58,20,18,0,7);ctx.fill();ctx.fillStyle='#aaaec4';ctx.beginPath();ctx.arc(-55,20,8,0,7);ctx.arc(58,20,8,0,7);ctx.fill();ctx.restore();}
+function boat(x,y,s=1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.fillStyle='#1e1a31';ctx.beginPath();ctx.moveTo(-55,12);ctx.lineTo(68,-5);ctx.lineTo(54,18);ctx.lineTo(-46,24);ctx.closePath();ctx.fill();ctx.fillStyle='#e95a88';ctx.beginPath();ctx.moveTo(-50,7);ctx.lineTo(55,-8);ctx.lineTo(42,5);ctx.lineTo(-45,15);ctx.closePath();ctx.fill();ctx.fillStyle='#73d6e3';ctx.fillRect(-25,-1,38,5);ctx.restore();}
+function frame(){
+ sky();city();road();
+ // neon reflections
+ ctx.globalAlpha=.18;ctx.fillStyle='#ff4da1';ctx.fillRect(W*.04,H*.58,4,H*.35);ctx.fillRect(W*.90,H*.53,5,H*.39);ctx.fillStyle='#50def3';ctx.fillRect(W*.13,H*.62,3,H*.31);ctx.fillRect(W*.82,H*.59,3,H*.34);ctx.globalAlpha=1;
+ for(let p of palms) palm(p.x*W,p.y*H,p.s,p.flip); 
+ boat(W*.91,H*.51,.75);
+ car(W*.30,H*.72,.9);
+ // crowds / racers
+ for(let i=0;i<8;i++){let xx=W*(.07+i*.112),yy=H*(.57+(i%3)*.025);ctx.fillStyle=['#f9b13e','#55d4d0','#e45b99','#f1e5cf'][i%4];ctx.fillRect(xx,yy,5,14);ctx.fillStyle='#6f4438';ctx.beginPath();ctx.arc(xx+2.5,yy-3,3,0,7);ctx.fill()}
+ // lowrider mini silhouettes
+ ctx.fillStyle='#2a152f';ctx.fillRect(W*.61,H*.61,62,12);ctx.fillStyle='#ef6aaf';ctx.fillRect(W*.625,H*.58,42,8);
+ drawCharacter(px,py,1.15);
+ // swamp hint and alligators
+ ctx.fillStyle='#153f3a';ctx.fillRect(0,H*.91,W,H*.09);ctx.fillStyle='#2f705f';ctx.fillRect(W*.78,H*.88,W*.22,H*.03);
+ ctx.fillStyle='#1b2a24';ctx.beginPath();ctx.ellipse(W*.88,H*.895,14,4,0,0,7);ctx.fill();ctx.fillRect(W*.89,H*.888,21,3);
+ // wet asphalt reflections
+ ctx.globalAlpha=.12;ctx.fillStyle='#ff72b8';ctx.fillRect(W*.28,H*.72,W*.13,H*.22);ctx.fillStyle='#55dded';ctx.fillRect(W*.33,H*.76,W*.05,H*.17);ctx.globalAlpha=1;
+ // sparks / particles
+ ctx.fillStyle='#fff';for(let p of particles){let x=(p.x*W+performance.now()*.006*p.s)%W,y=p.y*H;ctx.globalAlpha=.15+p.a*.35;ctx.fillRect(x,y,p.s,p.s)}ctx.globalAlpha=1;
+ requestAnimationFrame(update);
+}
+function update(){
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0), dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
+ if(!inCar){px+=dx*3.2;py+=dy*2.2;px=Math.max(W*.15,Math.min(W*.85,px));py=Math.max(H*.55,Math.min(H*.82,py));}
+ else {speed=lerp(speed,(Math.abs(dx)+Math.abs(dy))?18:0,.08);px+=dx*speed*.13;py+=dy*speed*.13}
+ frame();
+}
+function toast(t){let el=document.getElementById('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
+document.getElementById('enterbtn').onclick=()=>{inCar=!inCar;toast(inCar?'VEHICLE ENGAGED':'ON FOOT')};
+document.getElementById('runbtn').onclick=()=>{px+=Math.sin(performance.now()/100)*8;toast('SPRINT')};
+update();
+toast('WELCOME TO LEONIDA');
+</script>
+</body>
+</html>
